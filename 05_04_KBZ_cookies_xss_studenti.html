@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="sk" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>XSS — KBZ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#e9ecf2; --surface:#ffffff; --surface-2:#f3f5f9;
+    --ink:#171a22; --muted:#5c6474; --faint:#8a91a1;
+    --line:#d9dee7; --line-strong:#c3cad6;
+    --accent:#0d7a80; --accent-ink:#0a5c61; --accent-soft:#d7ecec;
+    --good:#1f9d57; --good-soft:#e1f4e9;
+    --warn:#c9820a; --warn-soft:#faf0d8;
+    --bad:#cf3d3d; --bad-soft:#fbe4e4;
+    --radius:14px; --shadow:0 1px 2px rgba(20,25,40,.06),0 6px 20px rgba(20,25,40,.05);
+  }
+  html[data-theme="dark"]{
+    --bg:#0e1017; --surface:#171b25; --surface-2:#1f2430;
+    --ink:#e8ebf2; --muted:#a2aab9; --faint:#6f7786;
+    --line:#2a3040; --line-strong:#3a4252;
+    --accent:#33b0b6; --accent-ink:#5ecacf; --accent-soft:#14343a;
+    --good:#3fc27a; --good-soft:#12301f;
+    --warn:#e0a63a; --warn-soft:#352a12;
+    --bad:#e86767; --bad-soft:#3a1c1c;
+    --shadow:0 1px 2px rgba(0,0,0,.3),0 6px 22px rgba(0,0,0,.35);
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"IBM Plex Sans",system-ui,sans-serif; line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:800px; margin:0 auto; padding:28px 18px 80px}
+  h1,h2,h3{font-family:"Archivo",sans-serif; text-wrap:balance; line-height:1.18; margin:0}
+  h1{font-size:2rem; font-weight:800; letter-spacing:-.01em}
+  h2{font-size:1.4rem; font-weight:700; margin:0}
+  h3{font-size:1.08rem; font-weight:700}
+  p{margin:.5em 0}
+  code,kbd{font-family:"IBM Plex Mono",monospace; font-size:.92em}
+  kbd{background:var(--surface-2); border:1px solid var(--line-strong); border-bottom-width:2px;
+    border-radius:6px; padding:.05em .45em; font-size:.82em; white-space:nowrap}
+  .kicker{font-family:"IBM Plex Mono",monospace; text-transform:uppercase; letter-spacing:.12em;
+    font-size:.72rem; color:var(--accent-ink); font-weight:600}
+  .lead{color:var(--muted); font-size:1.08rem; margin-top:.4em}
+
+  /* header */
+  .topbar{display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:22px}
+  .badge-lock{display:inline-flex; align-items:center; gap:9px; font-family:"IBM Plex Mono",monospace;
+    font-size:.74rem; letter-spacing:.04em; color:var(--muted)}
+  .badge-lock .lk{width:30px;height:30px;border-radius:9px;background:var(--accent-soft);
+    display:grid;place-items:center;color:var(--accent-ink)}
+  .toggle{appearance:none;border:1px solid var(--line-strong);background:var(--surface);
+    color:var(--muted);border-radius:999px;padding:7px 13px;cursor:pointer;font:inherit;font-size:.82rem;
+    display:inline-flex;align-items:center;gap:7px}
+  .toggle:hover{color:var(--ink);border-color:var(--accent)}
+
+  /* recap strip */
+  .recap{border-left:4px solid var(--accent); background:var(--surface);
+    border-radius:0 var(--radius) var(--radius) 0; padding:16px 18px; box-shadow:var(--shadow); margin:22px 0}
+  .recap .tag{font-family:"IBM Plex Mono",monospace;text-transform:uppercase;letter-spacing:.1em;
+    font-size:.68rem;color:var(--accent-ink);font-weight:600}
+  .recap p{margin:.35em 0 0}
+
+  /* concept row */
+  .grid2{display:grid; grid-template-columns:1fr 1fr; gap:14px; margin:16px 0}
+  @media (max-width:640px){.grid2{grid-template-columns:1fr}}
+  .mini{background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:14px 16px; box-shadow:var(--shadow)}
+  .mini .tag{font-family:"IBM Plex Mono",monospace; text-transform:uppercase; letter-spacing:.1em; font-size:.66rem; color:var(--accent-ink); font-weight:600}
+  .mini h3{margin:.25em 0 .2em; font-size:1rem}
+  .mini p{margin:.2em 0; font-size:.9rem; color:var(--muted)}
+
+  /* task cards */
+  .task{background:var(--surface); border:1px solid var(--line); border-radius:var(--radius);
+    box-shadow:var(--shadow); padding:20px 20px 18px; margin:16px 0; position:relative}
+  .task .head{display:flex; gap:14px; align-items:flex-start; margin-bottom:6px}
+  .num{flex:0 0 auto; width:38px;height:38px;border-radius:10px;background:var(--accent);color:#fff;
+    font-family:"Archivo",sans-serif;font-weight:700;font-size:1.15rem;display:grid;place-items:center}
+  .task .why{color:var(--faint); font-size:.86rem; margin:.1em 0 0}
+  .task ol,.task ul{margin:.6em 0 .2em; padding-left:1.3em}
+  .task li{margin:.3em 0}
+
+  /* code block */
+  .code{position:relative; margin:.8em 0}
+  .code pre{margin:0; background:#12151d; color:#e8ebf2; border-radius:10px; padding:15px 15px;
+    overflow:auto; font-family:"IBM Plex Mono",monospace; font-size:.82rem; line-height:1.55; border:1px solid #232838}
+  html[data-theme="dark"] .code pre{background:#0b0d13}
+  .code .copy{position:absolute; top:8px; right:8px; border:1px solid #3a4252; background:#1f2430;
+    color:#cfd6e4; border-radius:7px; padding:4px 10px; font:inherit; font-size:.72rem; cursor:pointer}
+  .code .copy:hover{border-color:var(--accent); color:#fff}
+  .code .copy.ok{color:var(--good); border-color:var(--good)}
+  .fname{font-family:"IBM Plex Mono",monospace; font-size:.72rem; color:var(--faint);
+    display:block; margin-bottom:4px; text-transform:none; letter-spacing:0}
+  .cmd pre{background:#12151d}
+
+  /* callouts */
+  .call{display:flex; gap:12px; border-radius:12px; padding:13px 15px; margin:14px 0; font-size:.95rem}
+  .call .ico{flex:0 0 auto; font-size:1.1rem; line-height:1.4}
+  .call.warn{background:var(--warn-soft); border:1px solid var(--warn)}
+  .call.safe{background:var(--good-soft); border:1px solid var(--good)}
+  .call.bad{background:var(--bad-soft); border:1px solid var(--bad)}
+  .call strong{font-weight:600}
+
+  /* think box */
+  .think{border:2px dashed var(--line-strong); border-radius:12px; padding:15px 17px; margin:16px 0; background:transparent}
+  .think .tag{font-family:"IBM Plex Mono",monospace;text-transform:uppercase;letter-spacing:.1em;
+    font-size:.68rem;color:var(--muted);font-weight:600; display:block; margin-bottom:4px}
+
+  /* table */
+  table{width:100%; border-collapse:collapse; margin:14px 0; font-size:.9rem}
+  th,td{text-align:left; padding:9px 11px; border:1px solid var(--line); vertical-align:top}
+  th{background:var(--surface-2); font-weight:600; font-family:"Archivo",sans-serif}
+  td.fill{background:var(--surface-2)}
+
+  /* resources */
+  .res{display:flex; align-items:center; justify-content:space-between; gap:10px; text-decoration:none;
+    color:inherit; background:var(--surface); border:1px solid var(--line); border-radius:12px;
+    padding:13px 16px; margin:9px 0; box-shadow:var(--shadow)}
+  .res:hover{border-color:var(--accent)}
+  .res .t{font-weight:600}
+  .res .d{font-family:"IBM Plex Mono",monospace; font-size:.76rem; color:var(--faint)}
+  .res .ar{color:var(--accent); font-weight:700}
+
+  /* teacher key */
+  details.key{background:var(--accent-soft); border:1px solid var(--accent); border-radius:12px; padding:4px 16px; margin:22px 0}
+  details.key summary{cursor:pointer; font-family:"Archivo",sans-serif; font-weight:700; padding:11px 0; color:var(--accent-ink)}
+  details.key[open] summary{margin-bottom:6px}
+  details.key ul{margin:.3em 0 .8em; padding-left:1.2em}
+
+  .pool h3{margin-top:16px}
+  .pill{display:inline-block; font-family:"IBM Plex Mono",monospace; font-size:.66rem; letter-spacing:.05em;
+    text-transform:uppercase; padding:2px 8px; border-radius:999px; border:1px solid var(--line-strong);
+    color:var(--muted); margin-left:6px; vertical-align:middle}
+
+  section{margin-top:34px}
+  .divider{height:1px; background:var(--line); border:0; margin:34px 0}
+  hr.soft{height:1px;background:var(--line);border:0;margin:18px 0}
+  .muted{color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="topbar">
+    <div class="badge-lock">
+      <span class="lk" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+      </span>
+      <span>Kybernetická bezpečnosť · SPŠ IT Ignáca Gessaya</span>
+    </div>
+    <button class="toggle" id="themeToggle" type="button" aria-label="Prepnúť tému">
+      <span id="themeIcon">🌙</span><span id="themeLabel">Tmavý</span>
+    </button>
+  </div>
+  <span class="kicker">Cookies · Aktivita 3 · Časť 2</span>
+  <h1>XSS: ukradni token a potom to oprav</h1>
+  <p class="lead">Nadväzuje na hodinu <strong>HttpOnly</strong> (05_03). Na vlastnej lokálnej stránke spravíš a potom <strong>opravíš</strong> bezpečnostnú chybu <strong>XSS</strong> — a uvidíš, prečo HttpOnly vôbec treba.</p>
+
+  <section>
+    
+
+    <div class="call bad">
+      <span class="ico">⚖️</span>
+      <div><strong>Pravidlá vopred (dôležité):</strong> pracuješ <strong>len na vlastnej lokálnej stránke</strong> a s <strong>fiktívnym</strong> tokenom. Cieľ je pochopiť útok, aby si ho vedel ustrážiť. Skúšať toto na cudzích weboch alebo so skutočnými údajmi je <strong>protizákonné</strong> — nič sa nikam neposiela.</div>
+    </div>
+
+    <div class="recap">
+      <span class="tag">Prečo to robíme</span>
+      <p>V Časti 1 si videl, že bez HttpOnly JavaScript cookie prečíta. Teraz uvidíš, <strong>prečo je to nebezpečné</strong>: necháme na stránku vniknúť cudzí skript, ktorý token ukradne — a potom to <strong>dvoma spôsobmi opravíme</strong>.</p>
+    </div>
+
+    <div class="task">
+      <div class="head">
+        <div class="num">8</div>
+        <div>
+          <h3>Spusti druhú demo stránku — „nástenku"</h3>
+          <p class="why">prečo — potrebujeme stránku, ktorá zobrazuje vstup od používateľa</p>
+        </div>
+      </div>
+      <ol>
+        <li>Otvor priečinok <code>05_04_xss_demo</code> vo <strong>VS Code</strong>.</li>
+        <li>Zastav predošlý server (<kbd>Ctrl</kbd>+<kbd>C</kbd>) a spusti tento: <code>python 05_04_app.py</code>.</li>
+        <li>Otvor <code>http://127.0.0.1:5000</code> — uvidíš <strong>Mini-nástenku</strong> s políčkom <em>odkaz</em>.</li>
+        <li>Vyskúšaj normálne: napíš <code>Ahoj</code>, stlač <strong>Zobraziť</strong> → ukáže sa <em>„Posledný odkaz: Ahoj"</em>.</li>
+      </ol>
+    </div>
+
+    <div class="task">
+      <div class="head">
+        <div class="num">9</div>
+        <div>
+          <h3>Nájdi dieru <span class="pill">úloha F</span></h3>
+          <p class="why">prečo — zistíš, že server náš text vkladá ako HTML, nie ako obyčajný text</p>
+        </div>
+      </div>
+      <ol>
+        <li>Do políčka napíš <code>&lt;b&gt;tučné&lt;/b&gt;</code> a stlač <strong>Zobraziť</strong>.</li>
+        <li>Odkaz sa zobrazí <strong>tučne</strong> — nie ako napísaný text.</li>
+      </ol>
+      <div class="call warn">
+        <span class="ico">⚠️</span>
+        <div>To je zlé znamenie: server náš vstup <strong>interpretoval ako HTML značku</strong>. Zamysli sa: čo sa stane, keď namiesto <code>&lt;b&gt;</code> napíšem <code>&lt;script&gt;</code>?</div>
+      </div>
+    </div>
+
+    <div class="task">
+      <div class="head">
+        <div class="num">10</div>
+        <div>
+          <h3>Útok — ukradni token <span class="pill">úloha G</span></h3>
+          <p class="why">prečo — uvidíš, že cudzí skript číta cookie presne ako tvoje tlačidlo v Časti 1</p>
+        </div>
+      </div>
+      <p>Do políčka <em>odkaz</em> vlož tento „útočníkov" kód a stlač <strong>Zobraziť</strong>:</p>
+      <div class="code">
+        <button class="copy" type="button">Kopírovať</button>
+<pre><code>&lt;script&gt;fetch('/zber?c=' + encodeURIComponent(document.cookie))&lt;/script&gt;</code></pre>
+      </div>
+      <ol>
+        <li>Pozri sa do <strong>terminálu</strong> vo VS Code, kde beží server.</li>
+        <li>Uvidíš riadok: <code>‼️ [utocnik] prislo mi: demo_token=FIKTIVNY_TOKEN_123</code>.</li>
+      </ol>
+      <div class="call bad">
+        <span class="ico">🩸</span>
+        <div>Čo sa stalo: tvoj vložený <code>&lt;script&gt;</code> sa <strong>spustil na stránke</strong>, prečítal cookie cez <code>document.cookie</code> a poslal ju na <code>/zber</code> („server útočníka"). V reálnom svete by šla na cudzí server a útočník by mal tvoje prihlásenie. Prehliadač nerozlišuje <strong>tvoj</strong> a <strong>cudzí</strong> skript — spustí každý, čo je na stránke.</div>
+      </div>
+    </div>
+
+    <div class="task">
+      <div class="head">
+        <div class="num">11</div>
+        <div>
+          <h3>Obrana A — escapovanie <span class="pill">úloha H</span> <span class="pill">skutočná oprava</span></h3>
+          <p class="why">prečo — odstránime príčinu: vstup sa už nebude vkladať ako kód</p>
+        </div>
+      </div>
+      <ol>
+        <li>Hore v <code>05_04_app.py</code> pridaj import:
+          <div class="code"><button class="copy" type="button">Kopírovať</button><pre><code>from markupsafe import escape</code></pre></div>
+        </li>
+        <li>Nájdi riadok s chybou a <strong>oprav ho</strong>:
+          <div class="code"><button class="copy" type="button">Kopírovať</button><pre><code>telo = "&lt;p&gt;Posledný odkaz: " + str(escape(odkaz)) + "&lt;/p&gt;"</code></pre></div>
+        </li>
+        <li>Ulož, reštartuj server (<kbd>Ctrl</kbd>+<kbd>C</kbd>, <code>python 05_04_app.py</code>) a skús znova vložiť ten <code>&lt;script&gt;</code>.</li>
+      </ol>
+      <div class="call safe">
+        <span class="ico">✅</span>
+        <div>Teraz sa skript <strong>nespustí</strong> — na stránke uvidíš doslova napísané <code>&lt;script&gt;…&lt;/script&gt;</code> ako text a v termináli už <strong>nič nepríde</strong>. <code>escape()</code> premení <code>&lt;</code> <code>&gt;</code> na <code>&amp;lt;</code> <code>&amp;gt;</code> → prehliadač to berie ako <strong>text, nie príkaz</strong>.</div>
+      </div>
+    </div>
+
+    <div class="task">
+      <div class="head">
+        <div class="num">12</div>
+        <div>
+          <h3>Obrana B — HttpOnly <span class="pill">úloha I</span> <span class="pill">poistka</span></h3>
+          <p class="why">prečo — uvidíš, čo HttpOnly spraví, keď diera (zámerne) OSTANE</p>
+        </div>
+      </div>
+      <ol>
+        <li>Dočasne <strong>vráť</strong> chybný riadok späť (bez <code>escape</code>) — chceme vidieť útok, keď diera ostane.</li>
+        <li>Hore zmeň <code>HTTP_ONLY = False</code> na <code>True</code>, ulož, reštartuj server, obnov <code>/</code>.</li>
+        <li>Skús injekciu z úlohy G znova a pozri do terminálu.</li>
+      </ol>
+      <div class="call warn">
+        <span class="ico">🛡️</span>
+        <div>Skript sa <strong>stále spustí</strong> (dieru sme nechali), ale v termináli už token <strong>nie je</strong> — <code>document.cookie</code> ho pri HttpOnly nevráti, útok nemá čo ukradnúť. <strong>Pozor:</strong> iné cookies bez HttpOnly by stále unikli a skript môže páchať aj iné škody. Preto <strong>Obrana A je skutočná oprava, HttpOnly je len poistka.</strong></div>
+      </div>
+    </div>
+
+    <h3>Pozorovacia tabuľka 2 <span class="pill">úloha J</span></h3>
+    <p class="muted">Doplň Áno / Nie podľa toho, čo si videl.</p>
+    <table>
+      <thead><tr><th>Otázka</th><th>diera + bez HttpOnly</th><th>diera + HttpOnly</th><th>escapovanie (oprava)</th></tr></thead>
+      <tbody>
+        <tr><td>Spustí sa vložený <code>&lt;script&gt;</code>?</td><td class="fill"></td><td class="fill"></td><td class="fill"></td></tr>
+        <tr><td>Unikne <code>demo_token</code> na <code>/zber</code>?</td><td class="fill"></td><td class="fill"></td><td class="fill"></td></tr>
+      </tbody>
+    </table>
+
+    <div class="call safe">
+      <span class="ico">🎯</span>
+      <div><strong>Záver Časti 2:</strong> XSS vznikne, keď sa údaj od používateľa dostane do stránky <strong>ako kód</strong>. Hlavná obrana je <strong>escapovať výstup</strong> („ber to ako text, nie príkaz"). HttpOnly XSS nerieši — je to posledná poistka, aby sa pri chybe neukradol prihlasovací token. Poradie obrany: <strong>1.</strong> neurob XSS (escapuj) · <strong>2.</strong> CSP · <strong>3.</strong> HttpOnly na citlivej cookie.</div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+  // --- theme toggle (localStorage v try/catch) ---
+  (function(){
+    const root=document.documentElement, icon=document.getElementById("themeIcon"),
+          label=document.getElementById("themeLabel"), btn=document.getElementById("themeToggle");
+    function apply(t){
+      root.setAttribute("data-theme",t);
+      const dark=t==="dark";
+      icon.textContent=dark?"☀️":"🌙";
+      label.textContent=dark?"Svetlý":"Tmavý";
+    }
+    let saved="light";
+    try{ saved=localStorage.getItem("kbz-theme")||"light"; }catch(e){}
+    apply(saved);
+    btn.addEventListener("click",()=>{
+      const next=root.getAttribute("data-theme")==="dark"?"light":"dark";
+      apply(next);
+      try{ localStorage.setItem("kbz-theme",next); }catch(e){}
+    });
+  })();
+
+  // --- copy buttons ---
+  document.querySelectorAll(".code .copy").forEach(btn=>{
+    btn.addEventListener("click",()=>{
+      const pre=btn.parentElement.querySelector("pre");
+      const text=pre?pre.innerText:"";
+      const done=()=>{const o=btn.textContent;btn.textContent="Skopírované ✓";btn.classList.add("ok");
+        setTimeout(()=>{btn.textContent=o;btn.classList.remove("ok");},1400);};
+      if(navigator.clipboard&&navigator.clipboard.writeText){
+        navigator.clipboard.writeText(text).then(done).catch(()=>fallback(text,done));
+      }else{ fallback(text,done); }
+    });
+  });
+  function fallback(text,done){
+    const ta=document.createElement("textarea");ta.value=text;ta.style.position="fixed";ta.style.opacity="0";
+    document.body.appendChild(ta);ta.select();
+    try{document.execCommand("copy");done();}catch(e){}
+    document.body.removeChild(ta);
+  }
+</script>
+</body>
+</html>
