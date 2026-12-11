@@ -20,5 +20,6 @@ COOKIES:
 - https://danakozakova.github.io/SS_KBZ_IIIC/05_02_KBZ_cookies_vlastna_cookie_studenti.html
 - https://danakozakova.github.io/SS_KBZ_IIIC/05_03_KBZ_cookies_httponly_studenti.html
 - https://danakozakova.github.io/SS_KBZ_IIIC/05_04_KBZ_cookies_xss_studenti.html
-- [05_03_xss_demo](https://github.com/danakozakova/SS_KBZ_IIIC/tree/main/05_03_xss_demo)
+- [05_03_demo](https://github.com/danakozakova/SS_KBZ_IIIC/tree/main/05_03_httponly_demo)
+- [05_04_demo](https://github.com/danakozakova/SS_KBZ_IIIC/tree/main/05_04_xss_demo)
 
